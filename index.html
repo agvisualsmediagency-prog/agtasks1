@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AV OPS</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;background:#07080b;color:#ccc;min-height:100vh;-webkit-tap-highlight-color:transparent}
+input,button,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.06);border-radius:10px}
+
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px}
+.login-logo{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:900;color:#f97316;letter-spacing:5px}
+.login-sub{font-size:11px;color:#444;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-bottom:24px}
+.login-btn{width:220px;padding:14px 0;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);color:#999;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.login-btn:hover{background:rgba(249,115,22,.08);border-color:rgba(249,115,22,.3);color:#f97316}
+
+.app{display:none;max-width:520px;margin:0 auto}
+.header{padding:14px 16px 0}
+.header-row{display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:900;color:#f97316;letter-spacing:3px}
+.header-meta{font-size:10px;color:#444;font-weight:600;letter-spacing:1px;margin-top:2px}
+.manage-btn{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);color:#777;font-size:10px;font-weight:700;letter-spacing:1.2px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.out-btn{background:none;border:none;color:#333;font-size:9px;font-weight:700;cursor:pointer;letter-spacing:1px}
+
+.tab-bar{display:flex;gap:2px;overflow-x:auto;margin-top:14px}
+.tab-btn{padding:8px 14px;font-size:9px;font-weight:700;letter-spacing:1.5px;background:transparent;color:#444;border:none;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;cursor:pointer;white-space:nowrap}
+.tab-btn.active{background:rgba(249,115,22,.08);color:#f97316;border-bottom-color:#f97316}
+
+.content{padding:16px}
+.card{background:#0e1017;border:1px solid rgba(255,255,255,.04);border-radius:14px;padding:16px;margin-bottom:10px}
+
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04);border-radius:10px;padding:12px;text-align:center}
+.stat-num{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:800;color:#f97316}
+.stat-label{font-size:9px;font-weight:700;letter-spacing:.8px;color:#444;text-transform:uppercase;margin-top:2px}
+
+.pbar{height:4px;background:rgba(255,255,255,.04);border-radius:100px;overflow:hidden;margin-top:6px}
+.pfill{height:100%;background:#f97316;border-radius:100px;transition:width .4s}
+
+.check-row{display:flex;align-items:flex-start;gap:12px;padding:11px 12px;border-radius:10px;cursor:pointer;transition:background .1s}
+.check-row:active{background:rgba(255,255,255,.03)}
+.cbox{width:22px;height:22px;min-width:22px;border-radius:6px;border:2px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;transition:all .15s;margin-top:1px}
+.cbox.done{background:#f97316;border-color:#f97316}
+.cbox svg{opacity:0;transition:opacity .15s}
+.cbox.done svg{opacity:1}
+.clabel{font-size:13px;font-weight:500;line-height:1.4;flex:1}
+.clabel.done{text-decoration:line-through;opacity:.3}
+.cmeta{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+
+.chip{font-size:9px;font-weight:700;letter-spacing:.5px;padding:2px 7px;border-radius:5px}
+.chip-a{background:rgba(249,115,22,.1);color:#f97316}
+.chip-e{background:rgba(59,130,246,.1);color:#3b82f6}
+.ftag{font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 8px;border-radius:6px;text-transform:uppercase}
+.ftag-daily{background:rgba(249,115,22,.1);color:#f97316}
+.ftag-weekly{background:rgba(59,130,246,.1);color:#3b82f6}
+.ftag-biweekly{background:rgba(168,85,247,.1);color:#a855f7}
+.ftag-monthly{background:rgba(34,197,94,.1);color:#22c55e}
+.dtag{font-size:9px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.03);color:#444;text-transform:capitalize}
+
+.bh{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:0 4px}
+.bicon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.btitle{font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.bsub{font-size:10px;color:#555;font-weight:600}
+
+.day-nav{display:flex;align-items:center;justify-content:space-between;padding:10px 0;margin-bottom:8px}
+.day-nav button{background:none;border:none;color:#555;font-size:22px;cursor:pointer;padding:6px 14px}
+.day-label{font-size:14px;font-weight:700;color:#ddd;text-align:center}
+.today-badge{font-size:10px;color:#f97316;font-weight:700;margin-top:2px;text-align:center}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-h{font-size:9px;font-weight:700;color:#333;text-align:center;padding:4px}
+.cal-c{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#333}
+.cal-perfect{background:rgba(249,115,22,.2);color:#f97316}
+.cal-partial{background:rgba(249,115,22,.06);color:#777}
+.cal-today{outline:2px solid #f97316;outline-offset:-2px}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#12141a;border:1px solid rgba(255,255,255,.06);border-radius:20px 20px 0 0;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;padding:24px 20px 40px}
+.modal-title{font-size:18px;font-weight:800;color:#eee}
+.flabel{display:block;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#555;margin-bottom:6px}
+.finput{width:100%;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#ddd;font-size:14px;outline:none}
+.finput:focus{border-color:rgba(249,115,22,.4)}
+.btn{padding:10px 20px;border:none;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer}
+.btn-p{background:#f97316;color:#000}
+.btn-s{background:rgba(255,255,255,.06);color:#888}
+.btn-d{background:rgba(239,68,68,.1);color:#ef4444}
+
+.mi{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.03);margin-bottom:6px}
+.mi-actions button{background:none;border:none;cursor:pointer;font-size:14px;padding:4px 6px;border-radius:6px}
+
+.filter-btn{font-size:10px;font-weight:700;letter-spacing:.8px;padding:4px 10px;border-radius:6px;border:none;cursor:pointer;text-transform:uppercase}
+.filter-btn.active{background:rgba(249,115,22,.15);color:#f97316}
+.filter-btn:not(.active){background:rgba(255,255,255,.04);color:#666}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-logo">AV OPS</div>
+  <div class="login-sub">Accountability System</div>
+  <button class="login-btn" onclick="doLogin('Andres')">Log in as Andres</button>
+  <button class="login-btn" onclick="doLogin('Esteban')">Log in as Esteban</button>
+</div>
+
+<div id="app" class="app">
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <div class="logo">AV OPS</div>
+        <div class="header-meta"><span id="hUser"></span> · <span id="hDate"></span></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="manage-btn" onclick="openManage()">MANAGE</button>
+        <button class="out-btn" onclick="doLogout()">OUT</button>
+      </div>
+    </div>
+    <div class="tab-bar" id="tabBar"></div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<div id="modalBox"></div>
+
+<script>
+// ═══ FIREBASE ═══
+var db;
+try {
+  firebase.initializeApp({
+    apiKey:"AIzaSyBQZb4iJH0pJSlZ7GilwZBjKVQxjBNDVFc",
+    authDomain:"av-ops-39caf.firebaseapp.com",
+    databaseURL:"https://av-ops-39caf-default-rtdb.firebaseio.com",
+    projectId:"av-ops-39caf"
+  });
+  db = firebase.database();
+} catch(e) { console.error("Firebase init error:", e); }
+
+// ═══ STATE ═══
+var U = null;
+var tasks = [];
+var comp = {};
+var tab = "dashboard";
+var vd = new Date();
+var hm = new Date().getMonth();
+var hy = new Date().getFullYear();
+var mFilter = "all";
+
+// ═══ DEFAULT TASKS ═══
+var DT = [
+  // ANDRES DAILY
+  {id:"ad1",name:"Follow up on ALL open leads — calls, texts, DMs",o:["Andres"],f:"daily",b:"Money Moves",d:"all"},
+  {id:"ad2",name:"Send warm leads to phone & call to CLOSE",o:["Andres"],f:"daily",b:"Money Moves",d:"all"},
+  {id:"ad3",name:"Respond to all inbound DMs, emails, comments (< 2hrs)",o:["Andres"],f:"daily",b:"Money Moves",d:"all"},
+  {id:"ad4",name:"Stale listing outreach — 5 pitches to 21+ day listings",o:["Andres"],f:"daily",b:"Money Moves",d:"all"},
+  {id:"ad5",name:"Post 2 IG stories for AV Visuals",o:["Andres"],f:"daily",b:"Content & Visibility",d:"all"},
+  {id:"ad6",name:"Social media interactions — 40 likes, 15 comments",o:["Andres"],f:"daily",b:"Content & Visibility",d:"all"},
+  {id:"ad7",name:"On-site marketing — BTS, tags, same-day content",o:["Andres"],f:"daily",b:"Content & Visibility",d:"all"},
+  {id:"ad8",name:"AI prospecting — find builders, contractors, PMs, hosts",o:["Andres"],f:"daily",b:"Prospecting",d:"all"},
+  {id:"ad9",name:"Check & manage Meta ads — flag, pause, boost",o:["Andres"],f:"daily",b:"Prospecting",d:"all"},
+  // ANDRES WEEKLY
+  {id:"aw1",name:"Review pipeline — move stages, follow up, close or kill",o:["Andres"],f:"weekly",b:"Pipeline & Outreach",d:"monday"},
+  {id:"aw2",name:"Personalized email outreach — 50 emails to agents/builders",o:["Andres"],f:"weekly",b:"Pipeline & Outreach",d:"monday"},
+  {id:"aw3",name:"DM 50 RE agents & builders using value-based scripts",o:["Andres"],f:"weekly",b:"Pipeline & Outreach",d:"monday"},
+  {id:"aw4",name:"PM & Airbnb host pipeline — 10 outreach messages",o:["Andres"],f:"weekly",b:"Pipeline & Outreach",d:"monday"},
+  {id:"aw5",name:"Meet with Isabella — plan social media content",o:["Andres"],f:"weekly",b:"Content & Strategy",d:"wednesday"},
+  {id:"aw6",name:"Batch create & schedule next week's content (4+ pieces)",o:["Andres"],f:"weekly",b:"Content & Strategy",d:"wednesday"},
+  {id:"aw7",name:"Review ad performance — conversions, adjust, boost",o:["Andres"],f:"weekly",b:"Content & Strategy",d:"wednesday"},
+  {id:"aw8",name:"Upload new portfolio content to Marketing folder",o:["Andres"],f:"weekly",b:"Content & Strategy",d:"wednesday"},
+  {id:"aw9",name:"Review KPIs: leads, bookings, conversion, revenue",o:["Andres"],f:"weekly",b:"Review & Close",d:"friday"},
+  {id:"aw10",name:"Expired listing outreach — batch find & contact",o:["Andres"],f:"weekly",b:"Review & Close",d:"friday"},
+  {id:"aw11",name:"Audit 10 local businesses on Maps/IG for retainers",o:["Andres"],f:"weekly",b:"Review & Close",d:"friday"},
+  {id:"aw12",name:"Google Business Profile — post, reviews, respond",o:["Andres"],f:"weekly",b:"Review & Close",d:"friday"},
+  {id:"aw13",name:"Open house walk-ins — 5-8 houses, portfolio, cards",o:["Andres"],f:"weekly",b:"Field Day",d:"saturday"},
+  {id:"aw14",name:"Agent content partnership — 1 free reel to strategic agent",o:["Andres"],f:"weekly",b:"Field Day",d:"saturday"},
+  // ANDRES BIWEEKLY
+  {id:"ab1",name:"Full content creation day — batch shoot 2 weeks of content",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab2",name:"Plan next 2 weeks of posts (feeds, reels, stories)",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab3",name:"Content audit meeting with Isabella & Esteban",o:["Andres","Esteban"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab4",name:"Review conversion funnels — where leads drop off",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab5",name:"Innovation — research trends, competitors, new angles",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab6",name:"Data & AI — explore tools, automations, improvements",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab7",name:"Project audit — quality, turnaround, satisfaction, revenue",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab8",name:"Seasonal refresh outreach — reshoot pitch for old listings",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab9",name:"Builder/developer outreach — pitch 3-5 Atlanta builders",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab10",name:"Brokerage presentation — KW, Compass, eXp, RE/MAX",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  {id:"ab11",name:"Networking event — attend 1, portfolio, collect contacts",o:["Andres"],f:"biweekly",b:"Biweekly Sprint",d:"all"},
+  // ANDRES MONTHLY
+  {id:"am1",name:"Ad deep dive — CAC, ROAS, best creatives",o:["Andres"],f:"monthly",b:"Monthly Review",d:"all"},
+  {id:"am2",name:"Content audit — formats/topics that drove leads",o:["Andres"],f:"monthly",b:"Monthly Review",d:"all"},
+  {id:"am3",name:"Marketing strategy review — new channels & campaigns",o:["Andres"],f:"monthly",b:"Monthly Review",d:"all"},
+  {id:"am4",name:"Promote Listing Launch Package across all channels",o:["Andres"],f:"monthly",b:"Monthly Review",d:"all"},
+  // ESTEBAN DAILY
+  {id:"ed1",name:"Check project dashboard — shoots, deadlines, deliverables",o:["Esteban"],f:"daily",b:"Project Management",d:"all"},
+  {id:"ed2",name:"Confirm shoot logistics — gear, location, time, crew",o:["Esteban"],f:"daily",b:"Project Management",d:"all"},
+  {id:"ed3",name:"Communicate with editors — footage, revisions, deadlines",o:["Esteban"],f:"daily",b:"Project Management",d:"all"},
+  {id:"ed4",name:"Send 20 targeted outreach DMs (value-based scripts)",o:["Esteban"],f:"daily",b:"Outreach Execution",d:"all"},
+  {id:"ed5",name:"Follow up on all unanswered outreach messages",o:["Esteban"],f:"daily",b:"Outreach Execution",d:"all"},
+  {id:"ed6",name:"Update lead tracker — new leads & stage changes",o:["Esteban"],f:"daily",b:"Outreach Execution",d:"all"},
+  {id:"ed7",name:"Quality control — review deliverables before client send",o:["Esteban"],f:"daily",b:"Delivery & QC",d:"all"},
+  {id:"ed8",name:"Check all prospects fulfilled and delivered on time",o:["Esteban"],f:"daily",b:"Delivery & QC",d:"all"},
+  // ESTEBAN WEEKLY
+  {id:"ew1",name:"Update finance tracker — revenue, expenses, invoices",o:["Esteban"],f:"weekly",b:"Admin & Systems",d:"monday"},
+  {id:"ew2",name:"Assign shooter for every project, log in ARYEO",o:["Esteban"],f:"weekly",b:"Admin & Systems",d:"monday"},
+  {id:"ew3",name:"Send AG Partners onboarding to new customers",o:["Esteban"],f:"weekly",b:"Admin & Systems",d:"monday"},
+  {id:"ew4",name:"Send 10 collab DMs on behalf of AV Visuals",o:["Esteban"],f:"weekly",b:"Outreach & Growth",d:"wednesday"},
+  {id:"ew5",name:"Follow 50 / unfollow 50 accounts (batched)",o:["Esteban"],f:"weekly",b:"Outreach & Growth",d:"wednesday"},
+  {id:"ew6",name:"Send referral reminder to current + past clients",o:["Esteban"],f:"weekly",b:"Outreach & Growth",d:"wednesday"},
+  {id:"ew7",name:"Clean SD cards, organize hard drive, back up footage",o:["Esteban"],f:"weekly",b:"File Hygiene",d:"friday"},
+  {id:"ew8",name:"Archive projects older than 30 days",o:["Esteban"],f:"weekly",b:"File Hygiene",d:"friday"},
+  {id:"ew9",name:"QC check — review all deliverables sent this week",o:["Esteban"],f:"weekly",b:"File Hygiene",d:"friday"},
+  {id:"ew10",name:"Build/maintain client report template for Isabella",o:["Esteban"],f:"weekly",b:"File Hygiene",d:"friday"},
+  // ESTEBAN BIWEEKLY
+  {id:"eb1",name:"Run payroll",o:["Esteban"],f:"biweekly",b:"Biweekly Ops",d:"all"},
+  {id:"eb2",name:"Retainer check-in calls with active clients",o:["Esteban"],f:"biweekly",b:"Biweekly Ops",d:"all"},
+  {id:"eb3",name:"Feedback session with Andres (Sunday sync)",o:["Andres","Esteban"],f:"biweekly",b:"Biweekly Ops",d:"all"},
+  {id:"eb4",name:"Innovate — research ideas to improve offer/ops",o:["Esteban"],f:"biweekly",b:"Biweekly Ops",d:"all"},
+  // ESTEBAN MONTHLY
+  {id:"em1",name:"Revenue reconciliation — invoices vs received vs outstanding",o:["Esteban"],f:"monthly",b:"Monthly Ops",d:"all"},
+  {id:"em2",name:"P&L review and expense audit",o:["Esteban"],f:"monthly",b:"Monthly Ops",d:"all"},
+  {id:"em3",name:"Equipment and gear inventory check",o:["Esteban"],f:"monthly",b:"Monthly Ops",d:"all"},
+  {id:"em4",name:"SOP review — update outdated processes",o:["Esteban"],f:"monthly",b:"Monthly Ops",d:"all"}
+];
+
+// ═══ DATE UTILS ═══
+var DN=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+var DL=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+var ML=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var MF=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function fmt(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmtD(d){return DL[d.getDay()]+", "+ML[d.getMonth()]+" "+d.getDate()}
+function gdn(d){return DN[d.getDay()]}
+function isT(d){var t=new Date();return d.getFullYear()===t.getFullYear()&&d.getMonth()===t.getMonth()&&d.getDate()===t.getDate()}
+function gwk(ds){var d=new Date(ds+"T12:00:00");d.setDate(d.getDate()-d.getDay());return fmt(d)}
+function gbw(ds){var w=gwk(ds);var d=new Date(w+"T12:00:00");var s=new Date(d.getFullYear(),0,1);var n=Math.ceil(((d-s)/864e5+1)/7);return d.getFullYear()+"-BW"+String(Math.ceil(n/2)).padStart(2,"0")}
+function gmk(ds){return ds.substring(0,7)}
+function gpk(f,ds){if(f==="daily")return ds;if(f==="weekly")return gwk(ds);if(f==="biweekly")return gbw(ds);if(f==="monthly")return gmk(ds);return ds}
+
+// ═══ BLOCK CONFIG ═══
+var BI={"Money Moves":"💰","Content & Visibility":"📱","Prospecting":"🔍","Pipeline & Outreach":"📞","Content & Strategy":"🎨","Review & Close":"📊","Field Day":"🏃","Project Management":"📋","Outreach Execution":"✉️","Delivery & QC":"✅","Admin & Systems":"⚙️","Outreach & Growth":"📈","File Hygiene":"🗂️","Biweekly Sprint":"🚀","Biweekly Ops":"🔧","Monthly Review":"📅","Monthly Ops":"📝"};
+var BC={"Money Moves":"#f97316","Content & Visibility":"#a855f7","Prospecting":"#06b6d4","Pipeline & Outreach":"#f97316","Content & Strategy":"#a855f7","Review & Close":"#22c55e","Field Day":"#eab308","Project Management":"#3b82f6","Outreach Execution":"#f97316","Delivery & QC":"#22c55e","Admin & Systems":"#6b7280","Outreach & Growth":"#3b82f6","File Hygiene":"#6b7280","Biweekly Sprint":"#f97316","Biweekly Ops":"#3b82f6","Monthly Review":"#f97316","Monthly Ops":"#3b82f6"};
+
+// ═══ FIREBASE SYNC ═══
+function fbLoad(){
+  db.ref("tasks_v5").on("value",function(s){
+    var v=s.val();
+    tasks=v?JSON.parse(v):DT.map(function(t){return{id:t.id,name:t.name,o:t.o.slice(),f:t.f,b:t.b,d:t.d}});
+    render();
+  });
+  db.ref("comp_v5").on("value",function(s){
+    comp=s.val()||{};
+    render();
+  });
+}
+function fbSaveT(){db.ref("tasks_v5").set(JSON.stringify(tasks))}
+function fbSaveC(){db.ref("comp_v5").set(comp)}
+
+// ═══ AUTH ═══
+function doLogin(name){
+  U=name;
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("hUser").textContent=name;
+  document.getElementById("hDate").textContent=fmtD(new Date());
+  fbLoad();
+  renderTabs();
+  render();
+}
+function doLogout(){
+  U=null;
+  db.ref("tasks_v5").off();
+  db.ref("comp_v5").off();
+  document.getElementById("loginScreen").style.display="flex";
+  document.getElementById("app").style.display="none";
+}
+
+// ═══ TABS ═══
+var TABS=[{id:"dashboard",l:"DASH"},{id:"today",l:"TODAY"},{id:"weekly",l:"WEEK"},{id:"biweekly",l:"2-WEEK"},{id:"monthly",l:"MONTH"},{id:"history",l:"HISTORY"}];
+function renderTabs(){
+  document.getElementById("tabBar").innerHTML=TABS.map(function(t){
+    return '<button class="tab-btn'+(tab===t.id?" active":"")+'" onclick="switchTab(\''+t.id+'\')">'+t.l+'</button>';
+  }).join("");
+}
+function switchTab(id){tab=id;renderTabs();render()}
+
+// ═══ COMPLETION ═══
+function ck(tid,ds){return tid+"__"+ds}
+function done(tid,f,ds){return!!comp[ck(tid,gpk(f,ds))]}
+function tog(tid,f){var ds=fmt(vd);var pk=gpk(f,ds);var k=ck(tid,pk);if(comp[k])delete comp[k];else comp[k]=Date.now();fbSaveC();render()}
+
+// ═══ FILTERS ═══
+function myT(f,df){
+  return tasks.filter(function(t){
+    if(t.f!==f)return false;
+    if(t.o.indexOf(U)===-1)return false;
+    if(df&&t.d!=="all"&&t.d!==df)return false;
+    return true;
+  });
+}
+function grp(list){
+  var b={};
+  list.forEach(function(t){var k=t.b||"Other";if(!b[k])b[k]=[];b[k].push(t)});
+  return b;
+}
+
+// ═══ RENDER HELPERS ═══
+function hCheck(t,ds){
+  var d=done(t.id,t.f,ds);
+  var h='<div class="check-row" onclick="tog(\''+t.id+'\',\''+t.f+'\')">';
+  h+='<div class="cbox'+(d?" done":'')+'"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6L5 9L10 3" stroke="#000" stroke-width="2" stroke-linecap="round"/></svg></div>';
+  h+='<div style="flex:1"><div class="clabel'+(d?" done":"")+'">'+t.name+'</div>';
+  h+='<div class="cmeta">';
+  t.o.forEach(function(o){h+='<span class="chip chip-'+(o==="Andres"?"a":"e")+'">'+o+'</span>'});
+  h+='<span class="ftag ftag-'+t.f+'">'+t.f+'</span>';
+  if(t.d&&t.d!=="all")h+='<span class="dtag">'+t.d+'</span>';
+  h+='</div></div></div>';
+  return h;
+}
+
+function hBlock(bn,bt,ds){
+  var c=BC[bn]||"#f97316";
+  var ic=BI[bn]||"📌";
+  var dn=bt.filter(function(t){return done(t.id,t.f,ds)}).length;
+  var h='<div class="card">';
+  h+='<div class="bh"><div class="bicon" style="background:'+c+'18">'+ic+'</div>';
+  h+='<div><div class="btitle" style="color:'+c+'">'+bn+'</div>';
+  h+='<div class="bsub">'+dn+'/'+bt.length+' complete</div></div></div>';
+  bt.forEach(function(t){h+=hCheck(t,ds)});
+  h+='</div>';
+  return h;
+}
+
+function hProgress(label,dn,total){
+  var p=total?Math.round(dn/total*100):0;
+  var h='<div class="card">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">';
+  h+='<span style="font-size:12px;font-weight:700;color:#666">'+label+'</span>';
+  h+='<span style="font-family:JetBrains Mono,monospace;font-size:14px;font-weight:800;color:#f97316">'+dn+'/'+total+'</span>';
+  h+='</div><div class="pbar"><div class="pfill" style="width:'+p+'%"></div></div></div>';
+  return h;
+}
+
+// ═══ RENDER ═══
+function render(){
+  if(!U)return;
+  var el=document.getElementById("content");
+  var ds=fmt(vd);
+  var dn=gdn(vd);
+  var h="";
+
+  if(tab==="dashboard"){
+    var daily=myT("daily","all");
+    var weekly=myT("weekly",dn);
+    var all=daily.concat(weekly);
+    var d=all.filter(function(t){return done(t.id,t.f,ds)}).length;
+    var total=all.length;
+    var pct=total?Math.round(d/total*100):0;
+    var aw=myT("weekly",null);
+    var wd=aw.filter(function(t){return done(t.id,"weekly",ds)}).length;
+    // Streak
+    var streak=0;var ch=new Date();ch.setDate(ch.getDate()-1);
+    while(streak<365){var cds=fmt(ch);var cdn=gdn(ch);var ct=myT("daily","all").concat(myT("weekly",cdn));
+      if(ct.length===0){ch.setDate(ch.getDate()-1);continue}
+      if(ct.every(function(t){return done(t.id,t.f,cds)}))streak++;else break;
+      ch.setDate(ch.getDate()-1);
+    }
+    h+='<div class="stat-grid">';
+    h+='<div class="stat-box"><div class="stat-num">'+pct+'%</div><div class="stat-label">Today</div></div>';
+    h+='<div class="stat-box"><div class="stat-num">'+wd+'/'+aw.length+'</div><div class="stat-label">Week</div></div>';
+    h+='<div class="stat-box"><div class="stat-num">'+streak+'</div><div class="stat-label">Streak</div></div>';
+    h+='</div>';
+    h+=hProgress("TODAY'S PROGRESS",d,total);
+    var blocks=grp(all);
+    Object.keys(blocks).forEach(function(bn){h+=hBlock(bn,blocks[bn],ds)});
+  }
+
+  else if(tab==="today"){
+    h+='<div class="day-nav"><button onclick="navDay(-1)">‹</button><div>';
+    h+='<div class="day-label">'+fmtD(vd)+'</div>';
+    if(isT(vd))h+='<div class="today-badge">TODAY</div>';
+    h+='</div><button onclick="navDay(1)">›</button></div>';
+    var daily=myT("daily","all");
+    var weekly=myT("weekly",dn);
+    var all=daily.concat(weekly);
+    if(all.length===0){
+      h+='<div class="card" style="text-align:center;padding:40px;color:#444"><div style="font-size:32px;margin-bottom:10px">🎉</div><div style="font-size:14px;font-weight:600">No tasks for this day</div></div>';
+    } else {
+      var blocks=grp(all);
+      Object.keys(blocks).forEach(function(bn){h+=hBlock(bn,blocks[bn],ds)});
+    }
+  }
+
+  else if(tab==="weekly"||tab==="biweekly"||tab==="monthly"){
+    var list=myT(tab,null);
+    var d=list.filter(function(t){return done(t.id,tab,ds)}).length;
+    var label=tab==="weekly"?"THIS WEEK":tab==="biweekly"?"BIWEEKLY TASKS":"MONTHLY TASKS";
+    h+=hProgress(label,d,list.length);
+    var blocks=grp(list);
+    Object.keys(blocks).forEach(function(bn){h+=hBlock(bn,blocks[bn],ds)});
+    if(list.length===0)h+='<div class="card" style="text-align:center;padding:30px;color:#444">No '+tab+' tasks</div>';
+  }
+
+  else if(tab==="history"){
+    h+='<div class="day-nav"><button onclick="navMo(-1)">‹</button>';
+    h+='<div class="day-label">'+MF[hm]+' '+hy+'</div>';
+    h+='<button onclick="navMo(1)">›</button></div>';
+    h+='<div class="card"><div class="cal-grid">';
+    ["S","M","T","W","T","F","S"].forEach(function(d){h+='<div class="cal-h">'+d+'</div>'});
+    var fd=new Date(hy,hm,1).getDay();
+    var dim=new Date(hy,hm+1,0).getDate();
+    var today=new Date();
+    for(var i=0;i<fd;i++)h+='<div class="cal-c"></div>';
+    for(var d=1;d<=dim;d++){
+      var dobj=new Date(hy,hm,d);
+      var dds=fmt(dobj);var ddn=gdn(dobj);
+      var dt=myT("daily","all").concat(myT("weekly",ddn));
+      var dd=dt.filter(function(t){return done(t.id,t.f,dds)}).length;
+      var tt=dt.length;
+      var isFut=dobj>today;var isTo=isT(dobj);
+      var cls="cal-c";
+      if(!isFut&&tt>0&&dd===tt)cls+=" cal-perfect";
+      else if(!isFut&&tt>0&&dd>0)cls+=" cal-partial";
+      if(isTo)cls+=" cal-today";
+      h+='<div class="'+cls+'">'+d+'</div>';
+    }
+    h+='</div></div>';
+    h+='<div style="display:flex;gap:16px;justify-content:center;padding:8px 0">';
+    h+='<div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;border-radius:3px;background:rgba(249,115,22,.2)"></div><span style="font-size:10px;color:#555">100%</span></div>';
+    h+='<div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;border-radius:3px;background:rgba(249,115,22,.06)"></div><span style="font-size:10px;color:#555">Partial</span></div>';
+    h+='<div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;border-radius:3px;outline:2px solid #f97316;outline-offset:-2px"></div><span style="font-size:10px;color:#555">Today</span></div>';
+    h+='</div>';
+  }
+
+  el.innerHTML=h;
+}
+
+function navDay(dir){vd=new Date(vd.getTime()+dir*864e5);render()}
+function navMo(dir){hm+=dir;if(hm>11){hm=0;hy++}if(hm<0){hm=11;hy--}render()}
+
+// ═══ MANAGE MODAL ═══
+function openManage(){
+  var m=document.getElementById("modalBox");
+  var h='<div class="overlay" onclick="if(event.target===this)closeModal()">';
+  h+='<div class="modal">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">';
+  h+='<div class="modal-title">Manage Tasks</div>';
+  h+='<button onclick="closeModal()" style="background:none;border:none;color:#555;font-size:22px;cursor:pointer">✕</button></div>';
+  h+='<button class="btn btn-p" style="width:100%;margin-bottom:14px" onclick="openAdd()">+ Add New Task</button>';
+  h+='<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">';
+  ["all","daily","weekly","biweekly","monthly"].forEach(function(f){
+    h+='<button class="filter-btn'+(mFilter===f?" active":"")+'" onclick="setFilter(\''+f+'\')">'+f+'</button>';
+  });
+  h+='</div><div id="manageList" style="max-height:50vh;overflow-y:auto"></div>';
+  h+='<div style="margin-top:20px;padding-top:14px;border-top:1px solid rgba(255,255,255,.04)">';
+  h+='<button class="btn btn-d" style="width:100%" onclick="resetAll()">Reset All to Default</button>';
+  h+='</div></div></div>';
+  m.innerHTML=h;
+  renderManageList();
+}
+
+function renderManageList(){
+  var el=document.getElementById("manageList");
+  if(!el)return;
+  var filtered=tasks.filter(function(t){return mFilter==="all"||t.f===mFilter});
+  var h="";
+  filtered.forEach(function(t){
+    h+='<div class="mi"><div style="flex:1">';
+    h+='<div style="font-size:12px;font-weight:600;color:#bbb;line-height:1.3">'+t.name+'</div>';
+    h+='<div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap">';
+    t.o.forEach(function(o){h+='<span class="chip chip-'+(o==="Andres"?"a":"e")+'">'+o+'</span>'});
+    h+='<span class="ftag ftag-'+t.f+'">'+t.f+'</span>';
+    if(t.d&&t.d!=="all")h+='<span class="dtag">'+t.d+'</span>';
+    h+='</div></div>';
+    h+='<div class="mi-actions" style="display:flex;gap:4px;margin-left:auto">';
+    h+='<button onclick="openEdit(\''+t.id+'\')" style="color:#3b82f6">✎</button>';
+    h+='<button onclick="delTask(\''+t.id+'\')" style="color:#ef4444">✕</button>';
+    h+='</div></div>';
+  });
+  if(filtered.length===0)h='<div style="text-align:center;padding:20px;color:#444">No tasks</div>';
+  el.innerHTML=h;
+}
+
+function setFilter(f){mFilter=f;openManage()}
+function closeModal(){document.getElementById("modalBox").innerHTML=""}
+
+function openAdd(){showForm(null)}
+function openEdit(id){var t=tasks.find(function(x){return x.id===id});if(t)showForm(t)}
+
+function showForm(t){
+  var isE=!!t;
+  var m=document.getElementById("modalBox");
+  var h='<div class="overlay" onclick="if(event.target===this)closeModal()">';
+  h+='<div class="modal">';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">';
+  h+='<div class="modal-title">'+(isE?"Edit Task":"Add New Task")+'</div>';
+  h+='<button onclick="closeModal()" style="background:none;border:none;color:#555;font-size:22px;cursor:pointer">✕</button></div>';
+
+  h+='<div style="margin-bottom:16px"><label class="flabel">Task Name</label>';
+  h+='<textarea id="fn" class="finput" rows="2" style="resize:vertical;min-height:50px">'+(isE?t.name:"")+'</textarea></div>';
+
+  h+='<div style="margin-bottom:16px"><label class="flabel">Owner</label>';
+  h+='<div style="display:flex;gap:16px">';
+  h+='<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#ccc"><input type="checkbox" id="foa"'+(isE&&t.o.indexOf("Andres")>-1?" checked":"")+'>Andres</label>';
+  h+='<label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#ccc"><input type="checkbox" id="foe"'+(isE&&t.o.indexOf("Esteban")>-1?" checked":"")+'>Esteban</label>';
+  h+='</div></div>';
+
+  h+='<div style="margin-bottom:16px"><label class="flabel">Frequency</label>';
+  h+='<select id="ff" class="finput">';
+  ["daily","weekly","biweekly","monthly"].forEach(function(f){
+    h+='<option value="'+f+'"'+(isE&&t.f===f?" selected":"")+'>'+f.charAt(0).toUpperCase()+f.slice(1)+'</option>';
+  });
+  h+='</select></div>';
+
+  h+='<div style="margin-bottom:16px"><label class="flabel">Day (weekly tasks)</label>';
+  h+='<select id="fd" class="finput">';
+  var days=[{v:"all",l:"All / Any Day"},{v:"monday",l:"Monday"},{v:"tuesday",l:"Tuesday"},{v:"wednesday",l:"Wednesday"},{v:"thursday",l:"Thursday"},{v:"friday",l:"Friday"},{v:"saturday",l:"Saturday"},{v:"sunday",l:"Sunday"}];
+  days.forEach(function(d){h+='<option value="'+d.v+'"'+(isE&&t.d===d.v?" selected":"")+'>'+d.l+'</option>'});
+  h+='</select></div>';
+
+  h+='<div style="margin-bottom:20px"><label class="flabel">Block / Category</label>';
+  h+='<input id="fb" class="finput" value="'+(isE?t.b||"":"")+'" placeholder="e.g. Money Moves"></div>';
+
+  h+='<div style="display:flex;gap:8px">';
+  if(isE){
+    h+='<button class="btn btn-p" style="flex:1" onclick="saveEdit(\''+t.id+'\')">Save Changes</button>';
+  }else{
+    h+='<button class="btn btn-p" style="flex:1" onclick="saveNew()">Add Task</button>';
+  }
+  h+='<button class="btn btn-s" onclick="openManage()">Cancel</button>';
+  h+='</div></div></div>';
+  m.innerHTML=h;
+}
+
+function getFormData(){
+  var name=document.getElementById("fn").value.trim();
+  if(!name){alert("Enter a task name");return null}
+  var o=[];
+  if(document.getElementById("foa").checked)o.push("Andres");
+  if(document.getElementById("foe").checked)o.push("Esteban");
+  if(o.length===0){alert("Select at least one owner");return null}
+  return{name:name,o:o,f:document.getElementById("ff").value,d:document.getElementById("fd").value,b:document.getElementById("fb").value.trim()||"Other"};
+}
+
+function saveNew(){
+  var data=getFormData();if(!data)return;
+  tasks.push({id:"c_"+Date.now(),name:data.name,o:data.o,f:data.f,b:data.b,d:data.d});
+  fbSaveT();openManage();
+}
+
+function saveEdit(id){
+  var data=getFormData();if(!data)return;
+  var idx=tasks.findIndex(function(t){return t.id===id});
+  if(idx===-1)return;
+  tasks[idx].name=data.name;
+  tasks[idx].o=data.o;
+  tasks[idx].f=data.f;
+  tasks[idx].d=data.d;
+  tasks[idx].b=data.b;
+  fbSaveT();openManage();
+}
+
+function delTask(id){
+  if(!confirm("Delete this task?"))return;
+  tasks=tasks.filter(function(t){return t.id!==id});
+  fbSaveT();renderManageList();
+}
+
+function resetAll(){
+  if(!confirm("Reset ALL tasks to defaults? Custom tasks will be removed."))return;
+  if(!confirm("Are you sure?"))return;
+  tasks=DT.map(function(t){return{id:t.id,name:t.name,o:t.o.slice(),f:t.f,b:t.b,d:t.d}});
+  comp={};
+  fbSaveT();fbSaveC();openManage();
+}
+</script>
+</body>
+</html>
